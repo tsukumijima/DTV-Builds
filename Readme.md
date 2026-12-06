@@ -119,6 +119,7 @@ Shared とつく方はライブラリを dll にまとめてファイルサイ�
    - TVTest-0.10.0-190808 … [TVTest-0.10.0-190808.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/TVTest-0.10.0-190808.zip)
    - TVTest-0.10.0-190203 … [TVTest-0.10.0-190203.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/TVTest-0.10.0-190203.zip)
  - **EDCB**
+   - EDCB-261128 … [EDCB-261128.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/EDCB-261128.zip)
    - EDCB-260921 … [EDCB-260921.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/EDCB-260921.zip)
    - EDCB-260905 … [EDCB-260905.zip](https://github.com/tsukumijima/DTV-Builds/raw/4bd51d9/EDCB-260905.zip)
    - EDCB-251115 … [EDCB-251115.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/EDCB-251115.zip)
