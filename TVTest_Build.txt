@@ -66,12 +66,15 @@ TVTest を利用する上で必須、またはあった方が良さそうなフ�
   ・NicoJK と連携して動作します。
   ・https://github.com/xtne6f/jkcnsl をビルドしたものを同梱しています。
 
-・jkcnsl-login.jse … ニコニコアカウントにログインするための PowerShell スクリプト（私が作成したツール）
-  ・NicoJK を利用する場合は、事前にこの jkcnsl-login.jse を実行して、ニコニコアカウントにログインしてください。
-    ・ログインしなくてもコメントは表示できますが、コメントを投稿するにはログインが必要です。
-    ・jkcnsl-login.jse を実行し、ニコニコアカウントのメールアドレス・パスワード・2段階認証コード (2段階認証有効時のみ)
-      を入力すると、ニコニコアカウントのログイン情報が jkcnsl.json に保存されます。
-    ・正しくログインできていれば、TVTest の NicoJK タブの下部に、ニコニコ実況へのコメント投稿フォームが表示されます。
+・JkcnslLoginWindow.exe … ニコニコアカウントにログインするための公式 GUI ツール
+  ・NicoJK からコメントを投稿する場合は、事前にこの JkcnslLoginWindow.exe を実行して、ニコニコアカウントにログインしてください。
+    ・ログインしなくてもコメントの表示や過去ログの再生は利用できますが、コメントを投稿するにはログインが必要です。
+    ・利用には Edge WebView2 ランタイム (https://go.microsoft.com/fwlink/p/?LinkId=2124703) が必要です (Windows 10/11 では通常インストール済み)。
+    ・JkcnslLoginWindow.exe を起動すると専用の Edge ブラウザが開くので、ニコニコアカウントでログインした後に右下の [jkcnslに保存] ボタンをクリックしてください。
+      ・ログイン情報は暗号化された上で jkcnsl.json に保存され、ブラウザデータは同じフォルダ内の JkcnslLoginWindowData フォルダに保存されます。
+      ・正しくログインできていれば、TVTest の NicoJK タブの下部に、ニコニコ実況へのコメント投稿フォームが表示されます。
+  ・https://github.com/xtne6f/jkcnsl 内の JkcnslLoginWindow を、Windows 10/11 標準搭載の .NET Framework 4.8 向けにビルドしたものを同梱しています。
+    ・動作に必要な JkcnslLoginWindow.exe.config・Microsoft.Web.WebView2.Core.dll・Microsoft.Web.WebView2.Wpf.dll・WebView2Loader.dll も同じフォルダに同梱しています。
 
 ・jq.exe … JSON データから簡単に値を抽出するためのコマンドラインツール
   ・NicoJK が Chrome 系ブラウザの Cookie データベースの復号鍵を取得するときに利用します。
@@ -120,13 +123,11 @@ TVTest を利用する上で必須、またはあった方が良さそうなフ�
   ・NicoJK (xtne6f版) (https://github.com/xtne6f/NicoJK) をビルドしたものを同梱しています。
 
 ・Plugins/NicoJK.ini … NicoJK の設定ファイル
-  ・NicoJK を利用する場合は、事前に jkcnsl-login.jse を実行して、ニコニコアカウントにログインしてください。
+  ・NicoJK からコメントを投稿する場合は、事前に JkcnslLoginWindow.exe を実行して、ニコニコアカウントにログインしてください。
     ・ログインしなくてもコメントは表示できますが、コメントを投稿するにはログインが必要です。
-    ・従来の TVTest ビルドには、Chromium 系ブラウザからニコニコアカウントへのログイン情報を取得するツール、NicoCookie4Chrome を同梱していました。
-      しかし2023年秋の Chromium 系ブラウザの仕様変更で動作しなくなってしまったため、NicoJK 単独でログインする方式に変更しています。
-      ・したがって、ブラウザでのニコニコアカウントへのログイン状態に関係なく、別途 NicoJK 向けにログインを行う必要があります。
-    ・jkcnsl-login.jse を実行し、ニコニコアカウントのメールアドレス・パスワード・2段階認証コード (2段階認証有効時のみ)
-      を入力すると、ニコニコアカウントのログイン情報が jkcnsl.json に保存されます。
+    ・従来の TVTest ビルドに同梱していた jkcnsl-login.jse は、ニコニコ側のログイン仕様変更 (CAPTCHA 導入) に伴い jkcnsl.exe 本体からログイン機能が撤去されたため廃止し、
+      代わりに公式の GUI ログインツールである JkcnslLoginWindow.exe を同梱しています。
+    ・JkcnslLoginWindow.exe を起動してニコニコアカウントでログインし、右下の [jkcnslに保存] ボタンをクリックすると、ログイン情報が jkcnsl.json に保存されます。
     ・正しくログインできていれば、TVTest の NicoJK タブの下部に、ニコニコ実況へのコメント投稿フォームが表示されます。
   ・https://github.com/xtne6f/NicoJK に入っている設定データを、すぐに使えるよう事前に編集した上で同梱しています。
   ・NicoJK.ini の設定をすでに変更している場合は、アップデート時に上書きしないように注意してください。

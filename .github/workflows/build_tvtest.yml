@@ -125,15 +125,49 @@ jobs:
           cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
           cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
 
-      # jkcnsl (NicoJK の動作に必要) をビルド
+      # jkcnsl (NicoJK の動作に必要) と JkcnslLoginWindow (ニコニコアカウントログイン用 GUI) をビルド
+      # JkcnslLoginWindow は .NET 10 自己完結ビルドだと 1 本 50MB 超に膨らみ GitHub の 100MB 制限を超えるため、
+      # Windows 10/11 標準搭載の .NET Framework 4.8 (net48) 向けへ最小パッチを当ててビルドする
       - name: Build jkcnsl
         run: |
           git clone -b master https://github.com/xtne6f/jkcnsl.git
           cd jkcnsl/
-          dotnet publish -c Release -r win-x86 --self-contained true /p:PublishSingleFile=true /p:PublishTrimmed=true
-          dotnet publish -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PublishTrimmed=true
+          dotnet publish jkcnsl.csproj -c Release -r win-x86 --self-contained true /p:PublishSingleFile=true /p:PublishTrimmed=true
+          dotnet publish jkcnsl.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true /p:PublishTrimmed=true
           cp -Path bin\Release\net10.0\win-x86\publish\jkcnsl.exe -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
           cp -Path bin\Release\net10.0\win-x64\publish\jkcnsl.exe -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
+
+          # JkcnslLoginWindow を net48 向けにパッチ適用してビルド (置換が空振りした場合は失敗させる)
+          $utf8_nobom = [System.Text.UTF8Encoding]::new($false)
+          $proj_path = (Resolve-Path 'JkcnslLoginWindow/JkcnslLoginWindow.csproj').Path
+          $proj_orig = [System.IO.File]::ReadAllText($proj_path, [System.Text.Encoding]::UTF8)
+          $proj_patched = $proj_orig -replace '<TargetFramework>net10\.0-windows</TargetFramework>', '<TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion>'
+          if ($proj_patched -eq $proj_orig) {
+              throw 'Failed to patch TargetFramework in JkcnslLoginWindow.csproj.'
+          }
+          [System.IO.File]::WriteAllText($proj_path, $proj_patched, $utf8_nobom)
+
+          $cs_path = (Resolve-Path 'JkcnslLoginWindow/MainWindow.xaml.cs').Path
+          $cs_orig = [System.IO.File]::ReadAllText($cs_path, [System.Text.Encoding]::UTF8)
+          $cs_patched = $cs_orig.Replace('Path.GetDirectoryName(Environment.ProcessPath)', 'AppDomain.CurrentDomain.BaseDirectory').Replace(".StartsWith('.')", '.StartsWith(".")')
+          if ($cs_patched -eq $cs_orig -or $cs_patched.Contains('Environment.ProcessPath') -or $cs_patched.Contains(".StartsWith('.')")) {
+              throw 'Failed to patch MainWindow.xaml.cs for net48 compatibility.'
+          }
+          [System.IO.File]::WriteAllText($cs_path, $cs_patched, [System.Text.UTF8Encoding]::new($true))
+
+          dotnet build $proj_path -c Release -p:PlatformTarget=x86 -o JkcnslLoginWindow/out_x86
+          dotnet build $proj_path -c Release -p:PlatformTarget=x64 -o JkcnslLoginWindow/out_x64
+          $login_files = @(
+              'JkcnslLoginWindow.exe',
+              'JkcnslLoginWindow.exe.config',
+              'Microsoft.Web.WebView2.Core.dll',
+              'Microsoft.Web.WebView2.Wpf.dll',
+              'WebView2Loader.dll'
+          )
+          foreach ($f in $login_files) {
+              cp -Path "JkcnslLoginWindow/out_x86/$f" -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
+              cp -Path "JkcnslLoginWindow/out_x64/$f" -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
+          }
 
       # jq.exe と sqlite3.exe (設定次第では NicoJK の動作に必要) をダウンロード
       # 32bit 版 CLI は公式ビルドが 3.44 以降で打ち切られているので、最終リリースの 3.43.2 を使う
