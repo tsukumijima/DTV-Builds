@@ -41,11 +41,13 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      # 巨大な ZIP 群を取得せず .github/scripts のみ軽量チェックアウトする
+      # 巨大な ZIP 群がルート直下にあるため non-cone mode で .github/scripts のみ軽量チェックアウトする
       - name: Checkout Scripts
         uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            /.github/scripts/**
+          sparse-checkout-cone-mode: false
           filter: blob:none
           fetch-depth: 1
 
