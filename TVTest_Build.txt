@@ -10,8 +10,19 @@
   ・32bit 版のランタイムのインストーラーは https://aka.ms/vs/17/release/vc_redist.x86.exe からダウンロードできます。
   ・64bit 版のランタイムのインストーラーは https://aka.ms/vs/17/release/vc_redist.x64.exe からダウンロードできます。
 ・32bit 版・64bit 版の両方を同梱しています。TVTest_32bit 以下が 32bit 版、TVTest_64bit 以下が 64bit 版です。
-・プラグインのフォントを ＭＳ Ｐゴシック から Meiryo UI に変更したこと以外の変更は行っていません。
+・本家からの変更点は、プラグインのフォントを ＭＳ Ｐゴシック から Meiryo UI に変更した点と、
+  初回起動時に BonDriver フォルダを自動で検索フォルダへ設定する点の 2 点のみです。
   ・変更したコードは https://github.com/tsukumijima/TVTest にて公開しています。
+  ・初回起動時（TVTest.ini が存在しない状態）に TVTest.exe と同じフォルダに BonDriver フォルダがある場合、
+    原則として BonDriver の検索フォルダに BonDriver フォルダが自動設定されるため、
+    あらかじめ BonDriver フォルダ内にチューナー用の BonDriver を配置しておけば初期設定ダイアログからそのまま選択できます。
+  ・例外として、従来の構成どおり TVTest.exe と同じフォルダ直下に独自の BonDriver を配置し、
+    BonDriver フォルダ内には同梱の BonDriver_Pipe.dll・BonDriver_UDP.dll・BonDriver_TCP.dll 以外の BonDriver が無い状態で初回起動した場合は、直下が優先されます。
+  ・既に TVTest.ini が存在する環境では既存の検索フォルダ設定がそのまま維持されます。
+    TVTest.exe と同じフォルダ直下を検索フォルダにしたまま上書きアップデートする場合は、
+    必要に応じて BonDriver フォルダ内の新しい BonDriver_Pipe.dll・BonDriver_UDP.dll・BonDriver_TCP.dll で直下を上書きするか、
+    チューナー用の BonDriver と関連ファイル一式を BonDriver フォルダへ移動し、一般設定の検索フォルダやデフォルトの BonDriver・
+    /d 付きショートカットのパスを更新して再起動後の読み込みを確認した上で、直下の旧ファイルを整理してください。
 ・NicoJK・TVCaptionMod2・TVTDataBroadcastingWV2・局ロゴデータの各設定ファイルを同梱しています（後述）。
   ・NicoJK・TVCaptionMod2・TVTDataBroadcastingWV2 の設定をすでに変更している場合、
     単純に上書きしてしまうと、設定ファイルも同梱されているもので上書きされてしまいます。
@@ -38,19 +49,19 @@ TVTest を利用する上で必須、またはあった方が良さそうなフ�
   ・https://github.com/tsukumijima/TvCas をビルドしたものを同梱しています。
   ・以前同梱していた SPHD.tvcas は機能しないものだったため、独自にパッチを適用し SPHD 対応を行いました。
 
-・BonDriver_Pipe.dll … 名前付きパイプ経由で TS ストリームを再生できる特殊な BonDriver
+・BonDriver/BonDriver_Pipe.dll … 名前付きパイプ経由で TS ストリームを再生できる特殊な BonDriver
   ・主に TvtPlay での録画ファイル再生に利用します。
   ・https://github.com/xtne6f/TvtPlay (work-plus ブランチ) 内の BonDriver_Pipe_src/ フォルダ以下をビルドしたものを同梱しています。
 
-・BonDriver_UDP.dll … UDP 経由で TS ストリームを再生できる特殊な BonDriver
+・BonDriver/BonDriver_UDP.dll … UDP 経由で TS ストリームを再生できる特殊な BonDriver
   ・主に TvtPlay や EpgTimerPlugIn で利用します。
   ・https://github.com/tsukumijima/BonDriver_UDP-TCP をビルドしたものを同梱しています。
 
-・BonDriver_TCP.dll … TCP 経由で TS ストリームを再生できる特殊な BonDriver
+・BonDriver/BonDriver_TCP.dll … TCP 経由で TS ストリームを再生できる特殊な BonDriver
   ・主に TvtPlay や EpgTimerPlugIn で利用します。
   ・https://github.com/tsukumijima/BonDriver_UDP-TCP をビルドしたものを同梱しています。
 
-・BonDriver_UDP.txt … BonDriver_UDP・BonDriver_TCP の説明書
+・BonDriver/BonDriver_UDP.txt … BonDriver_UDP・BonDriver_TCP の説明書
 
 ・filter-install.jse … 同梱している DirectShow フィルタをインストールする PowerShell スクリプト（私が作成したツール）
   ・実行すると、TVTestVideoDecoder.ax・TvtAudioStretchFilter.ax と、TVCaptionMod2 に必要なフォントがインストールされます。
@@ -174,6 +185,8 @@ TVTest を利用する上で必須、またはあった方が良さそうなフ�
   ・TvtPlay はウインドウを開くたびにデフォルトで無効化されます。
     ・常に有効にしたい場合は、ショートカットのプロパティでパスの末尾に /tvtplay と追記し、そのショートカットから起動するようにしてください。
   ・録画した TS ファイルは BonDriver_Pipe・BonDriver_UDP・BonDriver_TCP 経由で再生できますが、BonDriver_Pipe が一番安定していると思います。
+    ・TvtPlay_Readme.txt では BonDriver_Pipe.dll を TVTest.exe と同じフォルダに配置する手順が案内されていますが、
+      本配布版では BonDriver フォルダ内に同梱しているため、TVTest の検索フォルダ設定に合わせて利用してください。
   ・NicoJK が有効になっている場合、再生中の番組のニコニコ実況の過去ログが保存されていれば、その過去ログを同時に再生できます。
     ・ニコニコ実況の過去ログを保存するフォルダは NicoJK.ini から変更できます。
   ・https://github.com/xtne6f/TvtPlay (work-plus ブランチ) 内の src/ フォルダ以下をビルドしたものを同梱しています。

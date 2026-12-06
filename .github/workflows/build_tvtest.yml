@@ -17,6 +17,11 @@ on:
         type: boolean
         required: true
         description: 'ブログ記事と Download Monitor を更新する (本番用)'
+      version_override:
+        type: string
+        required: false
+        default: ''
+        description: 'TVTest のバージョン日付 (YYMMDD) を上書き指定する場合のみ入力 (例: 261205 / 空欄時は自動取得)'
 
 # 同時に公開処理を実行すると同じ master ブランチへのプッシュが競合するため、後続の実行を待機させる
 concurrency:
@@ -38,12 +43,21 @@ jobs:
 
       # Readme やブログだけを更新すると存在しないアーカイブへのリンクが追加されるため、入力の組み合わせを制限
       - name: Validate Workflow Inputs
+        env:
+          VERSION_OVERRIDE: ${{ github.event.inputs.version_override }}
         run: |
           if ('${{ github.event.inputs.update_readme }}' -eq 'true' -and '${{ github.event.inputs.update_repository }}' -ne 'true') {
               throw 'update_readme requires update_repository.'
           }
           if ('${{ github.event.inputs.update_blog }}' -eq 'true' -and '${{ github.event.inputs.update_repository }}' -ne 'true') {
               throw 'update_blog requires update_repository.'
+          }
+          $override = $env:VERSION_OVERRIDE
+          if ($override -ne '') {
+              if ($override -notmatch '\A[0-9]{6}\z') {
+                  throw 'version_override must be empty or 6 ASCII digits (YYMMDD).'
+              }
+              [void][datetime]::ParseExact("20$override", 'yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture)
           }
 
       # リポジトリのチェックアウト
@@ -83,9 +97,19 @@ jobs:
       - id: version
         name: Set TVTest Version
         working-directory: TVTest/
+        env:
+          VERSION_OVERRIDE: ${{ github.event.inputs.version_override }}
         run: |
-          $version = git log --no-merges --date=iso --date=format:"%y%m%d" --pretty=format:"%ad" -1
+          $override = $env:VERSION_OVERRIDE
+          if ($override -ne '') {
+              $version = $override
+              $version_date = "20$($override.Substring(0, 2))/$($override.Substring(2, 2))/$($override.Substring(4, 2))"
+          } else {
+              $version = git log --no-merges --date=iso --date=format:"%y%m%d" --pretty=format:"%ad" -1
+              $version_date = git log --no-merges --date=iso --date=format:"%Y/%m/%d" --pretty=format:"%ad" -1
+          }
           echo "data=TVTest-0.10.0-$version" >> $ENV:GITHUB_OUTPUT
+          echo "date=$version_date" >> $ENV:GITHUB_OUTPUT
 
       # パッケージングスクリプトを実行し、ビルド成果物を適切なフォルダに配置
       - name: Arrangement Artifacts
@@ -96,13 +120,15 @@ jobs:
           cd TVTest/
           bash package.sh -a x86 -c static -l all -t Release -o ../Packages/
           bash package.sh -a x64 -c static -l all -t Release -o ../Packages/
-          $version_date = git log --no-merges --date=iso --date=format:"%Y/%m/%d" --pretty=format:"%ad" -1
+          $version_date = '${{steps.version.outputs.date}}'
           cd ../
 
           # ビルド成果物を配置
           mkdir ${{steps.version.outputs.data}}
           cp -Path Packages/x86/release/ -Destination ${{steps.version.outputs.data}}/TVTest_32bit/ -Recurse
           cp -Path Packages/x64/release/ -Destination ${{steps.version.outputs.data}}/TVTest_64bit/ -Recurse
+          mkdir ${{steps.version.outputs.data}}/TVTest_32bit/BonDriver
+          mkdir ${{steps.version.outputs.data}}/TVTest_64bit/BonDriver
           cp -Path DTV-Builds/.github/workflows/assets/TVTest/* -Destination ${{steps.version.outputs.data}}/TVTest_32bit/ -Recurse -Force
           cp -Path DTV-Builds/.github/workflows/assets/TVTest/* -Destination ${{steps.version.outputs.data}}/TVTest_64bit/ -Recurse -Force
 
@@ -118,12 +144,12 @@ jobs:
           cd BonDriver_UDP-TCP/
           msbuild BonDriver_ALL.sln /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v142
           msbuild BonDriver_ALL.sln /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v142
-          cp -Path Release/BonDriver_UDP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
-          cp -Path Release/BonDriver_TCP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
-          cp -Path x64/Release/BonDriver_UDP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
-          cp -Path x64/Release/BonDriver_TCP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
-          cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/
-          cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/
+          cp -Path Release/BonDriver_UDP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/BonDriver/
+          cp -Path Release/BonDriver_TCP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/BonDriver/
+          cp -Path x64/Release/BonDriver_UDP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/BonDriver/
+          cp -Path x64/Release/BonDriver_TCP.dll -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/BonDriver/
+          cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_32bit/BonDriver/
+          cp -Path BonDriver_UDP.txt -Destination ../${{steps.version.outputs.data}}/TVTest_64bit/BonDriver/
 
       # jkcnsl (NicoJK の動作に必要) と JkcnslLoginWindow (ニコニコアカウントログイン用 GUI) をビルド
       # JkcnslLoginWindow は .NET 10 自己完結ビルドだと 1 本 50MB 超に膨らみ GitHub の 100MB 制限を超えるため、
@@ -309,8 +335,8 @@ jobs:
           cd TvtPlay/BonDriver_Pipe_src/
           msbuild BonDriver_Pipe.sln /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v142
           msbuild BonDriver_Pipe.sln /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v142
-          cp -Path Release/BonDriver_Pipe.dll -Destination ../../${{steps.version.outputs.data}}/TVTest_32bit/
-          cp -Path x64/Release/BonDriver_Pipe.dll -Destination ../../${{steps.version.outputs.data}}/TVTest_64bit/
+          cp -Path Release/BonDriver_Pipe.dll -Destination ../../${{steps.version.outputs.data}}/TVTest_32bit/BonDriver/
+          cp -Path x64/Release/BonDriver_Pipe.dll -Destination ../../${{steps.version.outputs.data}}/TVTest_64bit/BonDriver/
 
           # TvtAudioStretchFilter が依存する BaseClasses のビルド
           cd ../TvtAudioStretchFilter_src/baseclasses/
