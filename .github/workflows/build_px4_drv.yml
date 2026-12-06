@@ -13,6 +13,10 @@ on:
         type: boolean
         required: true
         description: 'Readme を更新する (本番用)'
+      update_blog:
+        type: boolean
+        required: true
+        description: 'ブログ記事と Download Monitor を更新する (本番用)'
 
 # 同時に公開処理を実行すると同じ master ブランチへのプッシュが競合するため、後続の実行を待機させる
 concurrency:
@@ -31,11 +35,14 @@ jobs:
     runs-on: windows-2022
     steps:
 
-      # Readme だけを更新すると存在しないアーカイブへのリンクが追加されるため、入力の組み合わせを制限
+      # Readme やブログだけを更新すると存在しないアーカイブへのリンクが追加されるため、入力の組み合わせを制限
       - name: Validate Workflow Inputs
         run: |
           if ('${{ github.event.inputs.update_readme }}' -eq 'true' -and '${{ github.event.inputs.update_repository }}' -ne 'true') {
               throw 'update_readme requires update_repository.'
+          }
+          if ('${{ github.event.inputs.update_blog }}' -eq 'true' -and '${{ github.event.inputs.update_repository }}' -ne 'true') {
+              throw 'update_blog requires update_repository.'
           }
 
       # リポジトリのチェックアウト
@@ -65,6 +72,13 @@ jobs:
         run: |
           $version = git log --no-merges --date=iso --date=format:"%y%m%d" --pretty=format:"%ad" -1
           echo "data=px4_drv_winusb-$version" >> $ENV:GITHUB_OUTPUT
+          if ('${{ github.event.inputs.update_blog }}' -eq 'true') {
+              $semver_line = Get-Content -Path "winusb/src/common/version.h" | Where-Object { $_ -match '#define\s+VER_FILE_STR\s+"([0-9]+\.[0-9]+\.[0-9]+)"' } | Select-Object -First 1
+              if (-not $semver_line -or -not ($semver_line -match '"([0-9]+\.[0-9]+\.[0-9]+)"')) {
+                  throw 'Failed to extract VER_FILE_STR from winusb/src/common/version.h.'
+              }
+              echo "semver=v$($Matches[1])" >> $ENV:GITHUB_OUTPUT
+          }
 
       # ビルド成果物を適切なフォルダに配置
       - name: Arrangement Artifacts
@@ -232,3 +246,15 @@ jobs:
           git add Readme.md
           git commit -m "Update: Readme.md"
           git push -u origin master
+
+      # update_blog にチェックが入っているときのみ、ブログ記事と Download Monitor を更新
+      - name: Update Blog
+        working-directory: DTV-Builds/
+        if: ${{ github.event.inputs.update_blog == 'true' }}
+        env:
+          BLOG_PUBLISH_URL: ${{ secrets.BLOG_PUBLISH_URL }}
+          BLOG_PUBLISH_TOKEN: ${{ secrets.BLOG_PUBLISH_TOKEN }}
+          PUBLISH_FILENAME: ${{ steps.version.outputs.data }}.zip
+          PUBLISH_VERSION: ${{ steps.version.outputs.semver }}
+        run: |
+          python .github/scripts/publish_blog.py --product px4_drv --filename "$env:PUBLISH_FILENAME" --version "$env:PUBLISH_VERSION"

@@ -1,0 +1,72 @@
+
+name: Update Blog
+
+# リリース済みの DTV-Builds アーカイブを単発でブログ記事と Download Monitor へ反映する手動ワークフロー
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        type: choice
+        required: true
+        description: '対象ソフトウェア'
+        options:
+          - px4_drv
+          - tvtest
+          - edcb
+      filename:
+        type: string
+        required: true
+        description: 'master に存在するアーカイブファイル名 (例: px4_drv_winusb-261207.zip)'
+      version:
+        type: string
+        required: false
+        default: ''
+        description: 'px4_drv for WinUSB の版番号 (例: v0.7.2。TVTest・EDCB は空のまま)'
+      dry_run:
+        type: boolean
+        required: true
+        default: true
+        description: 'ドライラン (ブログや Download Monitor へ書き込まず事前確認のみ実行)'
+
+# 同時に記事更新が走らないよう直列化する
+concurrency:
+  group: update-blog
+  cancel-in-progress: false
+
+# 公開スクリプトの読み取りのみ行うため最小権限とする
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      # 巨大な ZIP 群を取得せず .github/scripts のみ軽量チェックアウトする
+      - name: Checkout Scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          filter: blob:none
+          fetch-depth: 1
+
+      # ブログ側の専用エンドポイントへ登録・追記を依頼
+      - name: Publish to Blog
+        env:
+          BLOG_PUBLISH_URL: ${{ secrets.BLOG_PUBLISH_URL }}
+          BLOG_PUBLISH_TOKEN: ${{ secrets.BLOG_PUBLISH_TOKEN }}
+          INPUT_PRODUCT: ${{ github.event.inputs.product }}
+          INPUT_FILENAME: ${{ github.event.inputs.filename }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          args=(
+            --product "$INPUT_PRODUCT"
+            --filename "$INPUT_FILENAME"
+          )
+          if [ -n "$INPUT_VERSION" ]; then
+            args+=(--version "$INPUT_VERSION")
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python3 .github/scripts/publish_blog.py "${args[@]}"
