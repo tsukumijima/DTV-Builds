@@ -398,15 +398,21 @@ jobs:
           git commit -m "Add: ${{steps.version.outputs.data}}"
           git push -u origin master
 
-      # update_readme にチェックが入っているときのみ、Readme を更新
+      # update_readme にチェックが入っているときのみ、Readme を更新 (既に同一アーカイブの記載がある場合は重複追記しない)
       - name: Update Readme
         working-directory: DTV-Builds/
         if: ${{ github.event.inputs.update_readme == 'true' }}
+        env:
+          VERSION_DATA: ${{ steps.version.outputs.data }}
         run: |
-          bash -c "sed -i 's|^ - \*\*TVTest\*\*| - \*\*TVTest\*\*\n   - ${{steps.version.outputs.data}} … [${{steps.version.outputs.data}}.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/${{steps.version.outputs.data}}.zip)|' Readme.md && dos2unix Readme.md"
-          git add Readme.md
-          git commit -m "Update: Readme.md"
-          git push -u origin master
+          if (Select-String -Path Readme.md -Encoding UTF8 -SimpleMatch -Quiet -Pattern "[$env:VERSION_DATA.zip]") {
+              Write-Host "Readme.md already contains $env:VERSION_DATA.zip; skipping."
+          } else {
+              bash -c "sed -i 's|^ - \*\*TVTest\*\*| - \*\*TVTest\*\*\n   - ${{steps.version.outputs.data}} … [${{steps.version.outputs.data}}.zip](https://github.com/tsukumijima/DTV-Builds/raw/master/${{steps.version.outputs.data}}.zip)|' Readme.md && dos2unix Readme.md"
+              git add Readme.md
+              git commit -m "Update: Readme.md"
+              git push -u origin master
+          }
 
       # update_blog にチェックが入っているときのみ、ブログ記事と Download Monitor を更新
       - name: Update Blog

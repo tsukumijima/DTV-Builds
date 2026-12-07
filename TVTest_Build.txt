@@ -197,7 +197,7 @@ TVTest を利用する上で必須、またはあった方が良さそうなフ�
   ・4K などの HiDPI ディスプレイを使っている場合、画像を 24px または 32px のものに差し替えるとボタンのサイズが大きくなるはずです。
   ・https://github.com/xtne6f/TvtPlay (work-plus ブランチ) 内の src/Buttons24.bmp をリネームした上で同梱しています。
 
-・Plugins/TvtPlay_Buttons32.bmp … TvtPlay のボタン用画像 (24px 版)
+・Plugins/TvtPlay_Buttons32.bmp … TvtPlay のボタン用画像 (32px 版)
   ・TvtPlay のコントロールボタンは標準では縦 16px の画像で表示されますが、
     TvtPlay.ini を編集するとこのファイルか TvtPlay_Buttons24.bmp へ差し替えることができます。
   ・4K などの HiDPI ディスプレイを使っている場合、画像を 24px または 32px のものに差し替えるとボタンのサイズが大きくなるはずです。
